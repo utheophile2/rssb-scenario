@@ -1,0 +1,12 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: apps
+
+resources:
+  - ../namespace/apps-namespace.yaml
+  - api-rate-limiter-deployment.yaml
+  - api-rate-limiter-service.yaml
+  - api-rate-limiter-configmap.yaml
+  - api-rate-limiter-hpa.yaml
+  - api-rate-limiter-network-policy.yaml

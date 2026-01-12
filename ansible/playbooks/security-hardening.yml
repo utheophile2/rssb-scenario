@@ -1,0 +1,91 @@
+---
+- name: Security Hardening for Kubernetes Cluster
+  hosts: localhost
+  connection: local
+  become: false
+
+  tasks:
+    - name: Create NetworkPolicy for default namespace
+      k8s:
+        name: default-deny-all
+        namespace: default
+        api_version: networking.k8s.io/v1
+        kind: NetworkPolicy
+        state: present
+        definition:
+          spec:
+            podSelector: {}
+            policyTypes:
+              - Ingress
+              - Egress
+
+    - name: Create Pod Security Policy (if supported)
+      k8s:
+        name: restricted-psp
+        api_version: policy/v1beta1
+        kind: PodSecurityPolicy
+        state: present
+        definition:
+          metadata:
+            annotations:
+              seccomp.security.alpha.kubernetes.io/allowedProfileNames: 'runtime/default'
+              apparmor.security.beta.kubernetes.io/allowedProfileNames: 'runtime/default'
+          spec:
+            privileged: false
+            allowPrivilegeEscalation: false
+            requiredDropCapabilities:
+              - ALL
+            volumes:
+              - 'configMap'
+              - 'emptyDir'
+              - 'projected'
+              - 'secret'
+              - 'downwardAPI'
+              - 'persistentVolumeClaim'
+            hostNetwork: false
+            hostIPC: false
+            hostPID: false
+            runAsUser:
+              rule: 'MustRunAsNonRoot'
+            seLinux:
+              rule: 'RunAsAny'
+            fsGroup:
+              rule: 'RunAsAny'
+            readOnlyRootFilesystem: false
+        ignore_errors: true
+        failed_when: false
+
+    - name: Create ResourceQuota for apps namespace
+      k8s:
+        name: apps-quota
+        namespace: apps
+        api_version: v1
+        kind: ResourceQuota
+        state: present
+        definition:
+          spec:
+            hard:
+              requests.cpu: "4"
+              requests.memory: 8Gi
+              limits.cpu: "8"
+              limits.memory: 16Gi
+              persistentvolumeclaims: "10"
+              pods: "50"
+
+    - name: Create LimitRange for apps namespace
+      k8s:
+        name: apps-limits
+        namespace: apps
+        api_version: v1
+        kind: LimitRange
+        state: present
+        definition:
+          spec:
+            limits:
+              - default:
+                  cpu: "500m"
+                  memory: "512Mi"
+                defaultRequest:
+                  cpu: "250m"
+                  memory: "256Mi"
+                type: Container

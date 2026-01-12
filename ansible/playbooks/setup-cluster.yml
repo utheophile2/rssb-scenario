@@ -1,0 +1,77 @@
+---
+- name: Setup Kubernetes Cluster
+  hosts: localhost
+  connection: local
+  become: false
+  vars:
+    cluster_name: "{{ lookup('file', 'inventory/cluster_config.yaml') | from_yaml | map(attribute='cluster_name') | first | default('k8s-cluster') }}"
+    
+  tasks:
+    - name: Load cluster configuration
+      set_fact:
+        cluster_config: "{{ lookup('file', 'inventory/cluster_config.yaml') | from_yaml }}"
+      when: inventory_dir | default('') != ''
+
+    - name: Ensure kubectl is installed
+      block:
+        - name: Check if kubectl exists
+          command: kubectl version --client
+          register: kubectl_check
+          changed_when: false
+          failed_when: false
+
+        - name: Display kubectl version
+          debug:
+            msg: "kubectl is installed: {{ kubectl_check.stdout_lines[0] }}"
+          when: kubectl_check.rc == 0
+
+        - name: Fail if kubectl is not installed
+          fail:
+            msg: "kubectl is not installed. Please install kubectl first."
+          when: kubectl_check.rc != 0
+
+    - name: Wait for cluster to be ready
+      k8s_info:
+        api_version: v1
+        kind: Node
+      register: nodes
+      until: nodes.resources | length > 0
+      retries: 30
+      delay: 10
+
+    - name: Verify cluster nodes
+      k8s_info:
+        api_version: v1
+        kind: Node
+      register: cluster_nodes
+
+    - name: Display cluster nodes
+      debug:
+        msg: "Cluster nodes: {{ cluster_nodes.resources | map(attribute='metadata.name') | list }}"
+
+    - name: Create namespaces
+      k8s:
+        name: "{{ item }}"
+        api_version: v1
+        kind: Namespace
+        state: present
+      loop:
+        - monitoring
+        - apps
+        - security
+        - ingress-nginx
+
+    - name: Label nodes for monitoring
+      k8s:
+        name: "{{ item.metadata.name }}"
+        api_version: v1
+        kind: Node
+        state: present
+        merge_type:
+          - strategic-merge
+          - json
+        definition:
+          metadata:
+            labels:
+              monitoring: "enabled"
+      loop: "{{ cluster_nodes.resources }}"

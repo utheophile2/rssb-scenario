@@ -1,0 +1,50 @@
+# # Terraform
+# terraform/.terraform/
+# terraform/*.tfstate
+# terraform/*.tfstate.*
+# terraform/.terraform.lock.hcl
+# terraform/*.tfvars
+# !terraform/*.tfvars.example
+
+# # Ansible
+# ansible/.vault_pass
+# ansible/inventory/*.vault
+# ansible/*.retry
+
+# # Kubernetes
+# *.kubeconfig
+# kubeconfig
+# .kube/
+
+# # IDE
+# .vscode/
+# .idea/
+# *.swp
+# *.swo
+# *~
+
+# # OS
+# .DS_Store
+# Thumbs.db
+
+# # Logs
+# *.log
+# logs/
+
+# # Temporary files
+# *.tmp
+# *.temp
+# .terraform/
+
+# # Secrets
+# secrets/
+# *.key
+# *.pem
+# *.crt
+
+# # Scripts output
+# scripts/*.log
+
+# # Environment variables
+# .env
+# .env.local

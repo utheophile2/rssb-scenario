@@ -1,0 +1,5 @@
+cluster_name: k8s-cluster
+cluster_type: kind
+node_count: 2
+kubernetes_version: "1.28.0"
+created_at: ""

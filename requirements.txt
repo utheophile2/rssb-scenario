@@ -1,0 +1,5 @@
+# Python requirements for Ansible
+ansible>=7.0.0
+ansible-lint>=6.0.0
+kubernetes>=28.0.0
+PyYAML>=6.0
